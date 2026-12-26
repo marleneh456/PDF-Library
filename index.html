@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#244942">
+<title>Leaf • PDF Library</title>
+<link rel="stylesheet" href="styles.css">
+<script defer src="vendor/pdf-assets.offline.js"></script>
+<script defer src="vendor/pdf.offline.js"></script>
+<script defer src="vendor/pdf.worker.offline.js"></script>
+<script defer src="sample.js"></script>
+<script defer src="page-turn.js"></script>
+<script defer src="annotation-edit.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#" id="homeLink" aria-label="Leaf PDF Library">
+    <span class="brand-icon"><svg viewBox="0 0 42 42" fill="none" aria-hidden="true"><path d="M21 34V10C13 5 6 8 3 10v24c7-3 12-4 18 0Zm0 0V10c8-5 15-2 18 0v24c-7-3-12-4-18 0Z" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M8 16c4-1 7 0 9 1m-9 5c4-1 7 0 9 1m8-6c4-2 7-2 9-1m-9 7c4-2 7-2 9-1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+    <span>Leaf <small>PDF LIBRARY</small></span>
+  </a>
+  <div class="top-actions">
+    <button class="btn subtle" id="libraryBtn" data-icon="shelf">Library</button>
+    <button class="btn primary" id="uploadBtn" data-icon="plus">Add PDF</button>
+  </div>
+</header>
+<main>
+<section id="libraryView" class="library-view">
+  <aside class="library-sidebar">
+    <div class="side-title">Your library</div>
+    <button class="side-nav active" id="allBooks" data-icon="shelf">All books <span id="bookCount">0</span></button>
+    <button class="side-nav" id="recentBooks" data-icon="clock">Recently read</button>
+    <div class="storage-card">
+      <div class="storage-heading"><span data-icon="storage" class="icon-slot"></span> Storage</div>
+      <strong id="storageAmount">0 B</strong><span id="storageDetail">PDFs & annotations on this device</span>
+      <div class="storage-meter"><span id="storageFill"></span></div>
+      <small id="quotaInfo">Stored privately in your browser</small>
+      <button class="plain-btn" id="backupBtn" data-icon="download">Export library backup</button>
+      <button class="plain-btn" id="restoreBtn" data-icon="upload">Restore backup</button>
+    </div>
+  </aside>
+  <div class="library-content">
+    <section class="welcome">
+      <div class="welcome-copy">
+        <h1>A little more<br>room to read.</h1>
+        <p>Open your PDFs like real books. Turn pages, mark important ideas, and pick up where you left off.</p>
+        <button id="heroUpload" class="btn primary" data-icon="plus">Add a PDF book</button>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-shadow"></div>
+        <div class="hero-book">
+          <div class="hero-page left"><span class="hero-rule"></span><span class="hero-rule"></span><span class="hero-rule short"></span><div class="hero-photo"><svg viewBox="0 0 90 52"><path d="M0 52V35l23-21 18 19L65 8l25 28v16Z" fill="#8da79a"/><circle cx="70" cy="10" r="7" fill="#e7ad71"/><path d="m0 44 28-25 18 17 13-11 31 27H0" fill="#46695c"/></svg></div><span class="hero-rule"></span><span class="hero-rule short"></span></div>
+          <div class="hero-page right"><div class="hero-book-title">The art of<br>noticing.</div><span class="hero-rule"></span><span class="hero-rule marked"></span><span class="hero-rule"></span><span class="hero-rule short"></span><div class="hero-circle"></div><span class="hero-rule"></span><span class="hero-rule underline"></span><span class="hero-rule short"></span><div class="hero-ribbon"></div></div>
+          <span class="hero-spine"></span>
+        </div>
+      </div>
+    </section>
+    <div class="shelf-header">
+      <div><h2 id="shelfTitle">All books</h2><p id="shelfSubtitle">Your personal PDF collection</p></div>
+      <div class="shelf-actions"><label class="search" data-icon="search"><input id="searchInput" type="search" placeholder="Search books" aria-label="Search books"></label><select id="sortSelect" aria-label="Sort books"><option value="new">Recently added</option><option value="read">Recently read</option><option value="name">Title A–Z</option><option value="size">Largest first</option></select></div>
+    </div>
+    <div id="dropZone" class="drop-zone" hidden>Drop PDF files to add them to your library</div>
+    <div id="bookGrid" class="book-grid"></div>
+    <div id="emptyState" class="empty-state" hidden>
+      <span class="empty-icon" data-icon="book"></span>
+      <h3 id="emptyTitle">Your bookshelf is ready</h3>
+      <p id="emptyText">Add a PDF to start reading and annotating.</p>
+      <div class="empty-buttons"><button class="btn primary" id="emptyUpload" data-icon="plus">Add PDF</button><button class="btn secondary" id="sampleBtn" data-icon="book">Try sample book</button></div>
+    </div>
+  </div>
+</section>
+<section id="readerView" class="reader-view" hidden>
+  <div class="reader-heading">
+    <button class="btn secondary back-btn" id="backBtn" data-icon="back">Library</button>
+    <div class="reader-title"><h1 id="readerTitle">Book title</h1><p id="readerMeta"></p></div>
+    <div class="reader-actions">
+      <button id="bookmarkBtn" class="icon-btn" title="Bookmark current page" aria-label="Bookmark current page" data-icon="bookmark"></button>
+      <button id="bookmarksBtn" class="icon-btn" title="Bookmarks" aria-label="Bookmarks" data-icon="list"></button>
+      <button id="exportBtn" class="btn secondary" title="Export an annotated copy" data-icon="download"><span class="desktop-label">Export PDF</span></button>
+    </div>
+  </div>
+  <div class="annotation-panel">
+    <div class="tool-label"><span data-icon="pen" class="icon-slot"></span><b>Annotate</b></div>
+    <div class="tool-group" role="toolbar" aria-label="Annotation tools">
+      <button class="tool active" data-tool="read" data-icon="hand" title="Read and swipe" aria-pressed="true"><span>Read</span></button>
+      <button class="tool" data-tool="select" data-icon="select" title="Select, move or resize an annotation" aria-pressed="false"><span>Select</span></button>
+      <button class="tool" data-tool="pen" data-icon="pen" title="Freehand drawing" aria-pressed="false"><span>Pen</span></button>
+      <button class="tool" data-tool="line" data-icon="line" title="Draw a straight line" aria-pressed="false"><span>Line</span></button>
+      <button class="tool" data-tool="highlight" data-icon="highlight" title="Highlight text" aria-pressed="false"><span>Highlight</span></button>
+      <button class="tool" data-tool="circle" data-icon="circle" title="Draw a circle or ellipse" aria-pressed="false"><span>Circle</span></button>
+      <button class="tool" data-tool="rect" data-icon="square" title="Draw a square or rectangle" aria-pressed="false"><span>Square</span></button>
+      <button class="tool" data-tool="eraser" data-icon="eraser" title="Tap or drag to erase annotations" aria-pressed="false"><span>Erase</span></button>
+    </div>
+    <div class="tool-options">
+      <label class="color-setting" title="Annotation color"><span>Color</span><input type="color" id="inkColor" value="#c44435" aria-label="Custom annotation color"></label>
+      <label class="width-setting"><span>Size</span><input type="range" id="inkSize" min="1" max="12" value="3" aria-label="Stroke size"><output id="inkSizeValue">3</output></label>
+      <div class="selection-tools" id="selectionTools" hidden>
+        <button id="deselectBtn" class="icon-btn" data-icon="close" title="Deselect annotation" aria-label="Deselect annotation" disabled></button>
+        <button id="deleteMarkBtn" class="btn secondary selection-delete" data-icon="trash" title="Delete selected annotation" disabled><span>Delete mark</span></button>
+      </div>
+      <div class="history-tools">
+        <button id="undoBtn" data-icon="undo" class="icon-btn" aria-label="Undo annotation" title="Undo (Ctrl+Z)" disabled></button>
+        <button id="redoBtn" data-icon="redo" class="icon-btn" aria-label="Redo annotation" title="Redo (Ctrl+Y)" disabled></button>
+        <button id="clearBtn" data-icon="trash" class="icon-btn" aria-label="Clear visible page annotations" title="Clear annotations on visible pages"></button>
+      </div>
+    </div>
+  </div>
+  <div class="reading-space" id="readingSpace">
+    <div class="reader-bar">
+      <span id="toolHint">Swipe, drag a page, or tap a corner to turn.</span>
+      <div class="view-options">
+        <button class="icon-btn" id="zoomOut" data-icon="minus" aria-label="Zoom out" title="Zoom out"></button><button class="zoom-value" id="zoomReset" title="Fit to screen">100%</button><button class="icon-btn" id="zoomIn" data-icon="plus" aria-label="Zoom in" title="Zoom in"></button>
+        <button class="icon-btn" id="layoutBtn" data-icon="spread" title="Toggle single or double page" aria-label="Toggle single or double page"></button>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <div id="readerLoading" class="reader-loading" hidden><div class="spinner"></div><span>Opening book…</span></div>
+      <div id="bookArea" class="book-area" data-tool="read">
+        <div id="book" class="book"></div>
+      </div>
+    </div>
+    <div class="reader-footer">
+      <button class="page-arrow" id="prevBtn" data-icon="chevronLeft" aria-label="Previous page" title="Previous page (left arrow)"></button>
+      <div class="page-progress"><div class="page-counter"><label for="pageInput">Page</label><input id="pageInput" inputmode="numeric" type="number" min="1" value="1" aria-label="Go to page"><span id="pageTotal">/ 1</span><span class="visible-range" id="visibleRange"></span></div><input id="pageSlider" type="range" min="1" max="1" value="1" aria-label="Page slider"></div>
+      <button class="page-arrow" id="nextBtn" data-icon="chevronRight" aria-label="Next page" title="Next page (right arrow)"></button>
+    </div>
+    <div class="reader-status" id="readerStatus" aria-live="polite">Annotations are saved on this device.</div>
+  </div>
+</section>
+</main>
+<input id="pdfInput" type="file" accept=".pdf,application/pdf" multiple hidden>
+<input id="backupInput" type="file" accept=".json,application/json" hidden>
+<dialog id="dialog"><form method="dialog"><div class="dialog-heading"><h2 id="dialogTitle"></h2><button class="icon-btn" value="cancel" data-icon="close" aria-label="Close"></button></div><div id="dialogBody"></div><div id="dialogActions" class="dialog-actions"></div></form></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
