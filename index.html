@@ -12,6 +12,7 @@
 <script defer src="sample.js"></script>
 <script defer src="page-turn.js"></script>
 <script defer src="annotation-edit.js"></script>
+<script defer src="sticky-notes.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -90,13 +91,18 @@
       <button class="tool" data-tool="highlight" data-icon="highlight" title="Highlight text" aria-pressed="false"><span>Highlight</span></button>
       <button class="tool" data-tool="circle" data-icon="circle" title="Draw a circle or ellipse" aria-pressed="false"><span>Circle</span></button>
       <button class="tool" data-tool="rect" data-icon="square" title="Draw a square or rectangle" aria-pressed="false"><span>Square</span></button>
+      <button class="tool" data-tool="note" data-icon="note" title="Add an editable sticky note to the PDF page" aria-pressed="false"><span>Sticky note</span></button>
       <button class="tool" data-tool="eraser" data-icon="eraser" title="Tap or drag to erase annotations" aria-pressed="false"><span>Erase</span></button>
     </div>
     <div class="tool-options">
       <label class="color-setting" title="Annotation color"><span>Color</span><input type="color" id="inkColor" value="#c44435" aria-label="Custom annotation color"></label>
       <label class="width-setting"><span>Size</span><input type="range" id="inkSize" min="1" max="12" value="3" aria-label="Stroke size"><output id="inkSizeValue">3</output></label>
+      <div class="note-tools" id="noteTools" hidden>
+        <label class="note-color-setting" title="Sticky note background color"><span>Color</span><input type="color" id="noteColor" value="#f9e39a" aria-label="Sticky note background color"></label>
+        <label class="note-font-setting"><span>Text size</span><input type="range" id="noteFontSize" min="9" max="26" step="1" value="13" aria-label="Sticky note text size"><output id="noteFontValue">13</output></label>
+      </div>
       <div class="selection-tools" id="selectionTools" hidden>
-        <button id="deselectBtn" class="icon-btn" data-icon="close" title="Deselect annotation" aria-label="Deselect annotation" disabled></button>
+        <button id="deselectBtn" class="icon-btn" data-icon="check" title="Deselect annotation (keep object)" aria-label="Deselect annotation (keep object)" disabled></button>
         <button id="deleteMarkBtn" class="btn secondary selection-delete" data-icon="trash" title="Delete selected annotation" disabled><span>Delete mark</span></button>
       </div>
       <div class="history-tools">

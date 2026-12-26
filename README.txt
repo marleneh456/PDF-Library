@@ -23,9 +23,22 @@ FEATURES
 - Zoom controls; scroll while zoomed. Choose Read to swipe or pan.
 - Pen, straight line (underline), highlighter, circle/ellipse, square/rectangle
   and eraser. Custom colors and stroke size; undo/redo.
+- Sticky note: choose Sticky note, tap a PDF page (or drag a box), and
+  type directly inside the note. No note dialog or separate Save button.
+  Tap a note in Read or Select mode to edit its text; text saves as you type.
+  Use the toolbar's note color and text size controls to customize it.
+  Drag the small top grip to move a note while typing, or select and drag the
+  note; drag the frame handles to resize it. A click outside ends text editing.
+  If the note is too small to show all its saved text, enlarge it or scroll
+  within the inline text field while editing. Notes appear in page turns and
+  in the annotated PDF export.
 - Select: tap an existing mark, drag the selection frame to move it, or
   drag a resize handle. Straight-line endpoints can be adjusted individually.
-  X deselects; Delete mark removes only the selected annotation. Use arrow keys
+  Tap the red X directly on any selected object's frame to DELETE that object.
+  This works for highlights, lines, drawings, shapes, and sticky notes. Undo
+  restores the deleted object, including any text entered in a sticky note.
+  The toolbar checkmark deselects without deleting; Delete mark also deletes.
+  Use arrow keys
   to nudge a selected mark, Shift+arrow for a larger step, or Escape to deselect.
   Moving/resizing works with mouse or touch and is part of undo/redo history.
 - Annotations are drawn on PDF pages, saved in IndexedDB and preserved at
@@ -47,7 +60,7 @@ transfer your books and annotations. Browser quotas depend on the device.
 Very large or complex PDFs can take time or exceed device memory.
 
 FILES
-index.html, styles.css, app.js, page-turn.js, annotation-edit.js, sample.js: website source
+index.html, styles.css, app.js, page-turn.js, annotation-edit.js, sticky-notes.js, sample.js: website source
 vendor/: Mozilla PDF.js 5.6.205 classic-script offline bundles, embedded PDF.js
 binary resources and their licenses. The classic-script adaptation allows
 file:// use. PDF.js is licensed under Apache 2.0; bundled resource licenses

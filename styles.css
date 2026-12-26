@@ -56,3 +56,71 @@ dialog{max-width:min(430px,calc(100vw - 28px));width:100%;border:none;border-rad
   .selection-handle::before{width:11px;height:11px}
 }
 @media (max-width:360px){.tool-group{grid-template-columns:repeat(4,minmax(0,1fr))}.tool{font-size:10px;flex-direction:row;padding:5px 3px}.tool svg{width:15px;height:15px}.stage{height:max(235px,calc(100dvh - 340px))}}
+
+
+
+/* Native text editing directly on the paper. No modal or floating editor. */
+.inline-note-input{
+  position:absolute;z-index:8;display:block;box-sizing:border-box;
+  margin:0;padding:0;border:0!important;outline:none!important;border-radius:0;
+  background:transparent;resize:none;appearance:none;-webkit-appearance:none;
+  font-family:Arial,sans-serif;font-weight:400;letter-spacing:normal;
+  white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;
+  overflow:auto;text-align:left;transform-origin:top left;cursor:text;
+  touch-action:auto;user-select:text!important;-webkit-user-select:text!important;
+  caret-color:currentColor;scrollbar-width:thin;
+}
+.inline-note-input::placeholder{color:currentColor;opacity:.45}
+.annotation-selection[data-kind="note"]{z-index:9}
+.annotation-selection[data-kind="note"][data-editing="true"] .selection-body{pointer-events:none}
+.annotation-selection[data-kind="note"] .handle-n{display:none}
+.note-move-grip{display:none}
+.annotation-selection[data-kind="note"] .note-move-grip{
+  position:absolute;top:0;left:50%;width:36px;height:23px;z-index:3;
+  transform:translate(-50%,-50%);display:grid;place-items:center;
+  pointer-events:auto;touch-action:none;cursor:move;
+}
+.note-move-grip::before{content:"";width:27px;height:9px;border-radius:5px;
+  background:radial-gradient(circle,#fff 1px,transparent 1.3px) center/5px 5px,#24557b;
+  box-shadow:0 1px 3px #24494255;border:1px solid #fff;
+}
+.note-tools{display:flex;align-items:center;gap:11px;flex:none}
+.note-color-setting,.note-font-setting{display:flex;align-items:center;gap:6px;color:#667367;font-size:11px}
+.note-color-setting input{width:31px;height:30px;border:1px solid #dce0d8;padding:2px;background:#fffefa;border-radius:7px}
+.note-color-setting input::-webkit-color-swatch-wrapper{padding:0}
+.note-color-setting input::-webkit-color-swatch{border:0;border-radius:4px}
+.note-font-setting input{width:66px;height:15px;accent-color:var(--green)}
+.note-font-setting output{color:var(--ink);font-size:11px;min-width:15px}
+.book-area[data-tool="note"] .ink-canvas{cursor:crosshair}
+@media(max-width:700px){
+ .tool-group{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+ .tool{flex-direction:column;font-size:10px;padding:4px 1px;gap:2px!important}
+ .tool svg{width:17px;height:17px}
+ .stage{height:max(220px,calc(100dvh - 350px))}
+ .selection-tools{gap:3px}.selection-delete{padding:4px 5px}
+ .note-tools{gap:6px}.note-color-setting,.note-font-setting{gap:3px;font-size:10px}
+ .note-color-setting input{width:27px;height:26px}.note-font-setting input{width:45px}
+ .annotation-selection[data-kind="note"] .note-move-grip{width:42px;height:29px}
+}
+
+/* Direct delete control shared by every selected object. */
+.annotation-selection .selection-close{
+  position:absolute;z-index:5;display:grid;place-items:center;
+  transform:translate(-50%,-50%);width:34px;height:34px;min-width:34px;
+  padding:0;margin:0;border:0;outline-offset:-2px;border-radius:50%;
+  background:transparent;box-shadow:none;color:#fff;
+  pointer-events:auto;touch-action:manipulation;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.annotation-selection .selection-close::before{
+  content:"";position:absolute;inset:4px;border-radius:50%;
+  background:#b73737;border:1.5px solid #fff;
+  box-shadow:0 2px 5px #66222250;
+}
+.annotation-selection .selection-close svg{
+  width:16px;height:16px;position:relative;z-index:1;stroke:#fff;
+  stroke-width:2.3;pointer-events:none;
+}
+.annotation-selection .selection-close:hover::before,
+.annotation-selection .selection-close:focus-visible::before{background:#852525}
+.annotation-selection .selection-close:disabled{pointer-events:none;opacity:.55}
