@@ -23,7 +23,8 @@ FEATURES
   and Cover (page 1 as the front cover, the last PDF page as the back cover,
   and all interior pages in two-page spreads). Odd-page PDFs get a virtual
   blank beside the final interior page; it is never added to the PDF.
-  Both covers open and close with a curved-paper turn. Use the Front cover
+  Both covers open and close as rigid hardback boards, with visible thickness,
+  a slower hinge rotation and heavier shadows. Interior pages still curl. Use the Front cover
   and Back cover shortcuts to jump directly to either. Covers are sized to
   match a half-spread in books with interior pages. The layout choice is
   remembered for each book.
