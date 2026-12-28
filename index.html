@@ -120,7 +120,7 @@
         <div class="layout-options" role="group" aria-label="Book page layout">
           <button type="button" class="layout-choice" data-layout="single" title="One PDF page at a time" aria-pressed="false">Single</button>
           <button type="button" class="layout-choice" data-layout="double" title="Pages 1–2, 3–4, and so on" aria-pressed="false">Double</button>
-          <button type="button" class="layout-choice" data-layout="cover" title="First page alone; then pages 2–3, 4–5, and so on" aria-pressed="false">Cover</button>
+          <button type="button" class="layout-choice" data-layout="cover" title="First and last pages alone, with two-page spreads between them" aria-pressed="false">Cover</button>
         </div>
       </div>
     </div>
@@ -132,7 +132,11 @@
     </div>
     <div class="reader-footer">
       <button class="page-arrow" id="prevBtn" data-icon="chevronLeft" aria-label="Previous page" title="Previous page (left arrow)"></button>
-      <div class="page-progress"><div class="page-counter"><label for="pageInput">Page</label><input id="pageInput" inputmode="numeric" type="number" min="1" value="1" aria-label="Go to page"><span id="pageTotal">/ 1</span><span class="visible-range" id="visibleRange"></span></div><input id="pageSlider" type="range" min="1" max="1" value="1" aria-label="Page slider"></div>
+      <div class="page-progress"><div class="page-counter"><label for="pageInput">Page</label><input id="pageInput" inputmode="numeric" type="number" min="1" value="1" aria-label="Go to page"><span id="pageTotal">/ 1</span><span class="visible-range" id="visibleRange"></span></div><input id="pageSlider" type="range" min="1" max="1" value="1" aria-label="Page slider">
+        <div class="cover-jumps" id="coverJumps" role="group" aria-label="Go to a book cover" hidden>
+          <button type="button" id="frontCoverBtn" title="Go to the first PDF page">Front cover</button>
+          <button type="button" id="backCoverBtn" title="Go to the last PDF page">Back cover</button>
+        </div></div>
       <button class="page-arrow" id="nextBtn" data-icon="chevronRight" aria-label="Next page" title="Next page (right arrow)"></button>
     </div>
     <div class="reader-status" id="readerStatus" aria-live="polite">Annotations are saved on this device.</div>

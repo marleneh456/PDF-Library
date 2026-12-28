@@ -20,9 +20,13 @@ FEATURES
   or bottom-page corners; use the page number and slider to jump directly.
   Reduced-motion preferences are respected.
 - Three layout buttons: Single (one page at a time), Double (1–2, 3–4, ...),
-  and Cover (page 1 by itself, then 2–3, 4–5, ...). Cover mode opens and
-  closes with a curved-paper turn. On the first page, the cover is sized
-  to match a half-spread. Layout choice is remembered for each book.
+  and Cover (page 1 as the front cover, the last PDF page as the back cover,
+  and all interior pages in two-page spreads). Odd-page PDFs get a virtual
+  blank beside the final interior page; it is never added to the PDF.
+  Both covers open and close with a curved-paper turn. Use the Front cover
+  and Back cover shortcuts to jump directly to either. Covers are sized to
+  match a half-spread in books with interior pages. The layout choice is
+  remembered for each book.
   New books default to Double on laptop and Single on smaller screens.
 - Zoom controls; scroll while zoomed. Choose Read to swipe or pan.
 - Pen, straight line (underline), highlighter, circle/ellipse, square/rectangle

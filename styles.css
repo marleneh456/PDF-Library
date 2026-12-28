@@ -140,3 +140,9 @@ dialog{max-width:min(430px,calc(100vw - 28px));width:100%;border:none;border-rad
   .layout-options{margin-left:4px}
   .layout-choice{padding:6px 9px;min-height:31px;font-size:11px}
 }
+
+/* Cover shortcuts are present only in Cover reading mode. */
+.cover-jumps{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
+.cover-jumps button{background:#e1e8dc;border:1px solid #c9d5c7;border-radius:6px;color:#365245;font-size:11px;font-weight:600;min-height:27px;padding:4px 10px;touch-action:manipulation}
+.cover-jumps button:hover:not(:disabled){background:#d0dfd0}
+@media(max-width:700px){.cover-jumps button{min-height:30px;padding:5px 8px}.page-counter{gap:4px}}
