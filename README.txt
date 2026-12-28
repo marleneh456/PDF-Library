@@ -15,11 +15,15 @@ GETTING STARTED
 
 FEATURES
 - Realistic 3D curved-paper turns with printed front/back textures, moving
-  shadows, and corner lift in single-page and two-page layouts. WebGL with
+  shadows, and corner lift in single-page, two-page and cover layouts. WebGL with
   Canvas 2D fallback. Turn with arrows, keyboard, touch swipes, mouse drags,
   or bottom-page corners; use the page number and slider to jump directly.
   Reduced-motion preferences are respected.
-- Two pages by default on laptop; one page on smaller screens. Layout toggle.
+- Three layout buttons: Single (one page at a time), Double (1–2, 3–4, ...),
+  and Cover (page 1 by itself, then 2–3, 4–5, ...). Cover mode opens and
+  closes with a curved-paper turn. On the first page, the cover is sized
+  to match a half-spread. Layout choice is remembered for each book.
+  New books default to Double on laptop and Single on smaller screens.
 - Zoom controls; scroll while zoomed. Choose Read to swipe or pan.
 - Pen, straight line (underline), highlighter, circle/ellipse, square/rectangle
   and eraser. Custom colors and stroke size; undo/redo.

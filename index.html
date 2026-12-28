@@ -117,7 +117,11 @@
       <span id="toolHint">Swipe, drag a page, or tap a corner to turn.</span>
       <div class="view-options">
         <button class="icon-btn" id="zoomOut" data-icon="minus" aria-label="Zoom out" title="Zoom out"></button><button class="zoom-value" id="zoomReset" title="Fit to screen">100%</button><button class="icon-btn" id="zoomIn" data-icon="plus" aria-label="Zoom in" title="Zoom in"></button>
-        <button class="icon-btn" id="layoutBtn" data-icon="spread" title="Toggle single or double page" aria-label="Toggle single or double page"></button>
+        <div class="layout-options" role="group" aria-label="Book page layout">
+          <button type="button" class="layout-choice" data-layout="single" title="One PDF page at a time" aria-pressed="false">Single</button>
+          <button type="button" class="layout-choice" data-layout="double" title="Pages 1–2, 3–4, and so on" aria-pressed="false">Double</button>
+          <button type="button" class="layout-choice" data-layout="cover" title="First page alone; then pages 2–3, 4–5, and so on" aria-pressed="false">Cover</button>
+        </div>
       </div>
     </div>
     <div class="stage" id="stage">
