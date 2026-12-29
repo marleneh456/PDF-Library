@@ -59,7 +59,7 @@ function cleanAnnotations(a){
   }
   return result
 }
-$('#backupInput').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||importing)return;importing=true;try{const data=JSON.parse(await f.text());if(data.format!=='leaf-library'||data.version!==1||!Array.isArray(data.books))throw Error('Invalid backup');if(!await confirmAction('Restore library backup?','Add '+data.books.length+' book(s) from this backup. Existing books will be kept.','Restore'))return;let count=0;for(const item of data.books){const r=item.record;const bytes=decode64(item.pdf);const file=new File([bytes],typeof r.filename==='string'?r.filename:'Restored book.pdf',{type:'application/pdf'});const meta=await metadata(file);const pages=meta.pages||Math.max(0,Number(r.pages)||0);const b={...meta,id:uid(),filename:file.name,title:String(r.title||file.name).slice(0,250),size:file.size,added:Date.now(),lastRead:Number(r.lastRead)||0,page:Math.max(1,Math.min(pages||1,Math.floor(Number(r.page)||1))),pages,bookmarks:Array.isArray(r.bookmarks)?r.bookmarks.filter(n=>Number.isInteger(n)&&n>0&&n<=pages):[],annotations:cleanAnnotations(r.annotations),layout:storedLayout(r.layout)};await addRecord(b,file);count++;renderLibrary()}toast(count+' book(s) restored.')}catch(e){console.error(e);toast('Restore stopped: invalid backup or storage is full. Books already restored are kept.',6500)}finally{importing=false}};
+$('#backupInput').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||importing)return;importing=true;try{const data=JSON.parse(await f.text());if(data.format!=='leaf-library'||data.version!==1||!Array.isArray(data.books))throw Error('Invalid backup');if(!await confirmAction('Restore library backup?','Add '+data.books.length+' book(s) from this backup. Existing books will be kept.','Restore'))return;let count=0;for(const item of data.books){const r=item.record;const bytes=decode64(item.pdf);const file=new File([bytes],typeof r.filename==='string'?r.filename:'Restored book.pdf',{type:'application/pdf'});const meta=await metadata(file);const pages=meta.pages||Math.max(0,Number(r.pages)||0);const b={...meta,id:uid(),filename:file.name,title:String(r.title||file.name).slice(0,250),size:file.size,added:Date.now(),lastRead:Number(r.lastRead)||0,page:Math.max(1,Math.min(pages||1,Math.floor(Number(r.page)||1))),pages,bookmarks:Array.isArray(r.bookmarks)?r.bookmarks.filter(n=>Number.isInteger(n)&&n>0&&n<=pages):[],annotations:cleanAnnotations(r.annotations),layout:storedLayout(r.layout),sheetRatio:validSheetRatio(r.sheetRatio)?r.sheetRatio:undefined};await addRecord(b,file);count++;renderLibrary()}toast(count+' book(s) restored.')}catch(e){console.error(e);toast('Restore stopped: invalid backup or storage is full. Books already restored are kept.',6500)}finally{importing=false}};
 function effectiveLayout(){return layout==='auto'?(innerWidth>700?'double':'single'):layout}
 function isCoverPage(n=page){return effectiveLayout()==='cover'&&(n===1||n===(pdf?.numPages||1))}
 function isSpread(n=page){const mode=effectiveLayout();return mode==='double'||(mode==='cover'&&!isCoverPage(n))}
@@ -78,13 +78,89 @@ function nextPage(n=page){const dest=n+visiblePages(n).length;return dest<=(pdf?
 function previousPage(n=page){return n>1?startPage(n-1):null}
 function storedLayout(mode){return ['single','double','cover'].includes(mode)?mode:'auto'}
 function setReaderLoading(show,txt='Opening book…'){$('#readerLoading').hidden=!show;$('#readerLoading').querySelector('span').textContent=txt}
-async function openBook(id){if(opening||exporting||importing)return;const b=books.find(x=>x.id===id);if(!b)return;opening=true;current=b;selection=null;noteEditing=null;history=[];future=[];layout=storedLayout(b.layout);zoom=1;page=b.page||1;setTool('read');$('#libraryView').hidden=true;$('#readerView').hidden=false;$('#readerTitle').textContent=b.title;$('#readerMeta').textContent=formatBytes(b.size);$('#book').replaceChildren();setReaderLoading(true);refreshControls();try{const blob=await getFile(id);if(!blob)throw Error('The PDF is missing from storage.');loadTask=openPDF(new Uint8Array(await blob.arrayBuffer()));loadTask.onPassword=(update,reason)=>{askText('PDF password',reason===2?'Incorrect password. Try again.':'This PDF is password protected. Enter its password.','',true).then(p=>{if(p===null)loadTask.destroy();else update(p)})};pdf=await loadTask.promise;b.pages=pdf.numPages;b.annotations=cleanAnnotations(b.annotations);b.bookmarks=Array.isArray(b.bookmarks)?b.bookmarks:[];b.lastRead=Date.now();page=startPage(page);b.page=page;$('#readerMeta').textContent=pdf.numPages+' pages · '+formatBytes(b.size);await renderSpread(page,false);await updateStored();requestAnimationFrame(()=>{let stage=$('#stage');lastStageSize=stage.clientWidth+'x'+stage.clientHeight})}catch(e){console.error(e);toast('Unable to open this PDF. '+(e.name==='PasswordException'?'Check the password.':''),5000);await goLibrary(true)}finally{opening=false;setReaderLoading(false);refreshControls()}}
+async function openBook(id){if(opening||exporting||importing)return;const b=books.find(x=>x.id===id);if(!b)return;opening=true;current=b;selection=null;noteEditing=null;history=[];future=[];layout=storedLayout(b.layout);zoom=1;page=b.page||1;setTool('read');$('#libraryView').hidden=true;$('#readerView').hidden=false;$('#readerTitle').textContent=b.title;$('#readerMeta').textContent=formatBytes(b.size);$('#book').replaceChildren();setReaderLoading(true);refreshControls();try{const blob=await getFile(id);if(!blob)throw Error('The PDF is missing from storage.');loadTask=openPDF(new Uint8Array(await blob.arrayBuffer()));loadTask.onPassword=(update,reason)=>{askText('PDF password',reason===2?'Incorrect password. Try again.':'This PDF is password protected. Enter its password.','',true).then(p=>{if(p===null)loadTask.destroy();else update(p)})};pdf=await loadTask.promise;b.pages=pdf.numPages;if(!validSheetRatio(b.sheetRatio))b.sheetRatio=await chooseBookSheetRatio(pdf);b.annotations=cleanAnnotations(b.annotations);b.bookmarks=Array.isArray(b.bookmarks)?b.bookmarks:[];b.lastRead=Date.now();page=startPage(page);b.page=page;$('#readerMeta').textContent=pdf.numPages+' pages · '+formatBytes(b.size);await renderSpread(page,false);await updateStored();requestAnimationFrame(()=>{let stage=$('#stage');lastStageSize=stage.clientWidth+'x'+stage.clientHeight})}catch(e){console.error(e);toast('Unable to open this PDF. '+(e.name==='PasswordException'?'Check the password.':''),5000);await goLibrary(true)}finally{opening=false;setReaderLoading(false);refreshControls()}}
 async function goLibrary(force=false){if((busy||opening||exporting||drag)&&!force){toast('Please wait for the current operation.');return}finishInlineNote();++renderVersion;drag=null;selection=null;if(current&&pdf)await updateStored();if(loadTask)await loadTask.destroy().catch(()=>{});pdf=null;loadTask=null;current=null;$('#book').replaceChildren();$('#readerView').hidden=true;$('#libraryView').hidden=false;setReaderLoading(false);renderLibrary()}
 $('#backBtn').onclick=()=>goLibrary();$('#libraryBtn').onclick=()=>{if(current)goLibrary()};$('#homeLink').onclick=e=>{e.preventDefault();if(current)goLibrary()};
-function pageHeightFit(pages,n=page){const stage=$('#stage'),compact=innerWidth<=700,paddingX=compact?18:44,paddingY=compact?28:54;const availWidth=Math.max(90,stage.clientWidth-paddingX-8),availHeight=Math.max(110,stage.clientHeight-paddingY-8);const ratioSum=pages.reduce((s,p)=>s+p.ratio,0)*(isCoverPage(n)&&pdf.numPages>2?2:1);return Math.floor(Math.min(availHeight,availWidth/ratioSum)*zoom)}
-async function getPageSpecs(n){const visible=visiblePages(n),nums=isSpread(n)?[n,visible[1]??null]:visible;const specs=await Promise.all(nums.map(async number=>{if(!number)return null;const p=await pdf.getPage(number),v=p.getViewport({scale:1});return {number,p,ratio:v.width/v.height,height:v.height}}));if(specs.some(x=>!x))specs[specs.indexOf(null)]={number:null,ratio:specs[0].ratio,height:specs[0].height};return specs}
-async function makePage(spec,height,index,count){const w=Math.max(1,Math.round(height*spec.ratio)),h=Math.max(1,Math.round(height));const slot=el('div','page '+(count===1?'page-single':index===0?'left':'right'));slot.style.width=w+'px';slot.style.height=h+'px';if(!spec.number){slot.classList.add('blank');return slot}slot.dataset.page=spec.number;slot.setAttribute('aria-label','PDF page '+spec.number);const dpr=Math.min(2.5,Math.max(1,devicePixelRatio||1),Math.sqrt(4500000/(w*h)));const base=el('canvas','pdf-canvas'),overlay=el('canvas','ink-canvas');const view=spec.p.getViewport({scale:h*dpr/spec.height});base.width=Math.ceil(view.width);base.height=Math.ceil(view.height);overlay.width=base.width;overlay.height=base.height;slot.append(base,overlay);installSelectionFrame(slot,overlay,spec.number);await spec.p.render({canvas:base,canvasContext:base.getContext('2d',{alpha:false}),viewport:view}).promise;drawOverlay(overlay,current.annotations[spec.number]||[]);installDrawing(overlay,spec.number);return slot}
-function mergeCanvas(slot){const out=el('canvas');const pdfCan=slot?.querySelector('.pdf-canvas');out.width=pdfCan?.width||Math.round(slot?.clientWidth||10);out.height=pdfCan?.height||Math.round(slot?.clientHeight||10);const ctx=out.getContext('2d');ctx.fillStyle='#fffefa';ctx.fillRect(0,0,out.width,out.height);if(pdfCan){ctx.drawImage(pdfCan,0,0);ctx.drawImage(slot.querySelector('.ink-canvas'),0,0)}return out}
+// Physical book sheets have a stable ratio, even when the source PDF mixes
+// landscape, portrait, unusually tall pages, and differently sized covers.
+function validSheetRatio(r){return Number.isFinite(r)&&r>=.60&&r<=1.80}
+function typicalSheetRatio(ratios){
+  const ordinary=ratios.filter(validSheetRatio).sort((a,b)=>a-b);
+  const center=xs=>xs.length?(xs[Math.floor((xs.length-1)/2)]+xs[Math.floor(xs.length/2)])/2:0;
+  if(ordinary.length)return center(ordinary);
+  const actual=ratios.filter(r=>Number.isFinite(r)&&r>0).sort((a,b)=>a-b);
+  return center(actual)>1?792/612:612/792;
+}
+async function chooseBookSheetRatio(doc){
+  // Sample interior pages (rather than atypical covers), bounded for large PDFs.
+  const total=doc.numPages,first=total>2?2:1,last=total>2?total-1:total;
+  const span=Math.max(0,last-first),count=Math.min(11,span+1);
+  const nums=[...new Set(Array.from({length:count},(_,i)=>first+Math.round(span*i/Math.max(1,count-1))))];
+  const results=await Promise.allSettled(nums.map(async num=>{
+    const p=await doc.getPage(num),v=p.getViewport({scale:1});return v.width/v.height;
+  }));
+  return typicalSheetRatio(results.filter(r=>r.status==='fulfilled').map(r=>r.value));
+}
+function bookSheetRatio(){return validSheetRatio(current?.sheetRatio)?current.sheetRatio:612/792}
+function pageHeightFit(pages,n=page){
+  const stage=$('#stage'),compact=innerWidth<=700,paddingX=compact?18:44,paddingY=compact?28:54;
+  const availWidth=Math.max(90,stage.clientWidth-paddingX-8),availHeight=Math.max(110,stage.clientHeight-paddingY-8);
+  const columns=(pages.length===2||isCoverPage(n)&&pdf.numPages>2)?2:1;
+  return Math.max(1,Math.floor(Math.min(availHeight,availWidth/(bookSheetRatio()*columns))*zoom));
+}
+async function getPageSpecs(n){
+  const visible=visiblePages(n),nums=isSpread(n)?[n,visible[1]??null]:visible;
+  return Promise.all(nums.map(async number=>{
+    if(!number)return {number:null,ratio:bookSheetRatio(),height:1,width:bookSheetRatio()};
+    const p=await pdf.getPage(number),v=p.getViewport({scale:1});
+    return {number,p,ratio:v.width/v.height,height:v.height,width:v.width};
+  }));
+}
+function fitPdfContent(sourceWidth,sourceHeight,sheetWidth,sheetHeight){
+  const scale=Math.min(sheetWidth/sourceWidth,sheetHeight/sourceHeight);
+  const width=sourceWidth*scale,height=sourceHeight*scale;
+  return {left:(sheetWidth-width)/2,top:(sheetHeight-height)/2,width,height,scale};
+}
+function pageContent(slot){return slot?.querySelector?.('.page-content')||slot}
+async function makePage(spec,height,index,count){
+  const w=Math.max(1,Math.round(height*bookSheetRatio())),h=Math.max(1,Math.round(height));
+  const slot=el('div','page '+(count===1?'page-single':index===0?'left':'right'));
+  slot.style.width=w+'px';slot.style.height=h+'px';
+  const dpr=Math.min(2.5,Math.max(1,devicePixelRatio||1),Math.sqrt(4500000/(w*h)));
+  slot.dataset.sheetDpr=dpr;
+  if(!spec.number){slot.classList.add('blank');return slot}
+  slot.dataset.page=spec.number;slot.setAttribute('aria-label','PDF page '+spec.number);
+  const fit=fitPdfContent(spec.width??spec.height*spec.ratio,spec.height,w,h);
+  const content=el('div','page-content');
+  Object.assign(content.style,{left:fit.left+'px',top:fit.top+'px',width:fit.width+'px',height:fit.height+'px'});
+  const base=el('canvas','pdf-canvas'),overlay=el('canvas','ink-canvas');
+  const view=spec.p.getViewport({scale:fit.scale*dpr});
+  base.width=Math.ceil(view.width);base.height=Math.ceil(view.height);
+  overlay.width=base.width;overlay.height=base.height;
+  content.append(base,overlay);slot.append(content);
+  // Ink, selection handles and inline notes live in PDF-content coordinates,
+  // not the new surrounding display-only margin, so saved marks stay aligned.
+  installSelectionFrame(content,overlay,spec.number);
+  await spec.p.render({canvas:base,canvasContext:base.getContext('2d',{alpha:false}),viewport:view}).promise;
+  drawOverlay(overlay,current.annotations[spec.number]||[]);installDrawing(overlay,spec.number);
+  return slot;
+}
+function mergeCanvas(slot){
+  // Build a whole-sheet texture, including the neutral margins. Detached
+  // destination slots have no clientWidth yet, so use their explicit sizes.
+  const out=el('canvas'),w=parseFloat(slot?.style.width)||slot?.clientWidth||10,h=parseFloat(slot?.style.height)||slot?.clientHeight||10;
+  const dpr=Number(slot?.dataset.sheetDpr)||1;
+  out.width=Math.max(1,Math.round(w*dpr));out.height=Math.max(1,Math.round(h*dpr));
+  const ctx=out.getContext('2d'),pdfCan=slot?.querySelector('.pdf-canvas');
+  ctx.fillStyle=pdfCan?'#ffffff':'#fffefa';ctx.fillRect(0,0,out.width,out.height);
+  if(pdfCan){
+    const content=pageContent(slot),sx=out.width/w,sy=out.height/h;
+    const x=(parseFloat(content.style.left)||0)*sx,y=(parseFloat(content.style.top)||0)*sy;
+    const cw=(parseFloat(content.style.width)||w)*sx,ch=(parseFloat(content.style.height)||h)*sy;
+    ctx.drawImage(pdfCan,x,y,cw,ch);ctx.drawImage(slot.querySelector('.ink-canvas'),x,y,cw,ch);
+  }
+  return out;
+}
 
 function decoratePageCorners(slots,target){
   const double=slots.length===2,canPrev=previousPage(target)!==null,canNext=nextPage(target)!==null;
@@ -236,7 +312,7 @@ function refreshSelection(){
     const num=Number(frame.closest('.page').dataset.page),show=selecting&&!!mark&&num===selection?.num&&!busy&&!exporting;
     frame.hidden=!show;
     if(!show)continue;
-    const slot=frame.closest('.page'),w=slot.clientWidth,h=slot.clientHeight;
+    const slot=pageContent(frame.closest('.page')),w=slot.clientWidth,h=slot.clientHeight;
     if(!w||!h){frame.hidden=true;continue}
     const box=LeafAnnotationEdit.frameBounds(mark,w,h);
     Object.assign(frame.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'});
@@ -347,7 +423,7 @@ function pickAnnotation(e,c,num){
 }
 function nudgeSelected(dx,dy){
   const mark=selectedMark();if(!mark||drag||busy||exporting)return false;
-  const {num,index}=selection,slot=$(`#book .page[data-page="${num}"]`);
+  const {num,index}=selection,slot=pageContent($(`#book .page[data-page="${num}"]`));
   if(!slot)return false;
   const before=clone(current.annotations[num]);
   current.annotations[num][index]=LeafAnnotationEdit.move(mark,dx/Math.max(1,slot.clientWidth),dy/Math.max(1,slot.clientHeight));
@@ -380,7 +456,7 @@ function openInlineNote(num,index){
   if(!current||busy||opening||exporting||drag)return;
   if(noteEditing?.num===num&&noteEditing.index===index){noteEditing.area.focus();return}
   finishInlineNote();
-  const mark=current.annotations[num]?.[index],slot=$(`#book .page[data-page="${num}"]`);
+  const mark=current.annotations[num]?.[index],slot=pageContent($(`#book .page[data-page="${num}"]`));
   if(mark?.type!=='note'||!slot)return;
   setTool('select');selection={num,index};
   const area=el('textarea','inline-note-input');area.value=mark.text;area.maxLength=LeafStickyNotes.MAX_TEXT;
@@ -490,7 +566,7 @@ stage.addEventListener('touchcancel',()=>{if(swipe?.kind==='touch')swipe=null},{
 stage.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='mouse'||e.button!==0||tool!=='read'||busy||zoom>1.05||!e.target.closest('.page')||e.target.closest('.page-corner'))return;
   const slot=e.target.closest('.page[data-page]'),can=e.target.closest('.page')?.querySelector('.ink-canvas');
-  const num=Number(slot?.dataset.page),index=slot&&can?noteAt(num,pointFrom(e,can)):-1;
+  const num=Number(slot?.dataset.page),index=slot&&can&&e.target.closest('.page-content')?noteAt(num,pointFrom(e,can)):-1;
   swipe={kind:'mouse',pointer:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),corner:gestureCorner(e.clientY),num,index};
   stage.setPointerCapture(e.pointerId);stage.classList.add('dragging-page')
 });
