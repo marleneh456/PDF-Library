@@ -78,7 +78,7 @@ function nextPage(n=page){const dest=n+visiblePages(n).length;return dest<=(pdf?
 function previousPage(n=page){return n>1?startPage(n-1):null}
 function storedLayout(mode){return ['single','double','cover'].includes(mode)?mode:'auto'}
 function setReaderLoading(show,txt='Opening book…'){$('#readerLoading').hidden=!show;$('#readerLoading').querySelector('span').textContent=txt}
-async function openBook(id){if(opening||exporting||importing)return;const b=books.find(x=>x.id===id);if(!b)return;opening=true;current=b;selection=null;noteEditing=null;history=[];future=[];layout=storedLayout(b.layout);zoom=1;page=b.page||1;setTool('read');$('#libraryView').hidden=true;$('#readerView').hidden=false;$('#readerTitle').textContent=b.title;$('#readerMeta').textContent=formatBytes(b.size);$('#book').replaceChildren();setReaderLoading(true);refreshControls();try{const blob=await getFile(id);if(!blob)throw Error('The PDF is missing from storage.');loadTask=openPDF(new Uint8Array(await blob.arrayBuffer()));loadTask.onPassword=(update,reason)=>{askText('PDF password',reason===2?'Incorrect password. Try again.':'This PDF is password protected. Enter its password.','',true).then(p=>{if(p===null)loadTask.destroy();else update(p)})};pdf=await loadTask.promise;b.pages=pdf.numPages;if(!validSheetRatio(b.sheetRatio))b.sheetRatio=await chooseBookSheetRatio(pdf);b.annotations=cleanAnnotations(b.annotations);b.bookmarks=Array.isArray(b.bookmarks)?b.bookmarks:[];b.lastRead=Date.now();page=startPage(page);b.page=page;$('#readerMeta').textContent=pdf.numPages+' pages · '+formatBytes(b.size);await renderSpread(page,false);await updateStored();requestAnimationFrame(()=>{let stage=$('#stage');lastStageSize=stage.clientWidth+'x'+stage.clientHeight})}catch(e){console.error(e);toast('Unable to open this PDF. '+(e.name==='PasswordException'?'Check the password.':''),5000);await goLibrary(true)}finally{opening=false;setReaderLoading(false);refreshControls()}}
+async function openBook(id){if(opening||exporting||importing)return;const b=books.find(x=>x.id===id);if(!b)return;opening=true;current=b;selection=null;noteEditing=null;history=[];future=[];layout=storedLayout(b.layout);zoom=1;page=b.page||1;setTool('read');$('#libraryView').hidden=true;$('#readerView').hidden=false;$('#readerTitle').textContent=b.title;$('#readerMeta').textContent=formatBytes(b.size);$('#book').replaceChildren();setReaderLoading(true);refreshControls();try{const blob=await getFile(id);if(!blob)throw Error('The PDF is missing from storage.');loadTask=openPDF(new Uint8Array(await blob.arrayBuffer()));loadTask.onPassword=(update,reason)=>{askText('PDF password',reason===2?'Incorrect password. Try again.':'This PDF is password protected. Enter its password.','',true).then(p=>{if(p===null)loadTask.destroy();else update(p)})};pdf=await loadTask.promise;b.pages=pdf.numPages;delete b.longPageFit;delete b.longScroll;delete b.sheetPart;if(!validSheetRatio(b.sheetRatio))b.sheetRatio=await chooseBookSheetRatio(pdf);b.annotations=cleanAnnotations(b.annotations);b.bookmarks=Array.isArray(b.bookmarks)?b.bookmarks:[];b.lastRead=Date.now();page=startPage(page);b.page=page;$('#readerMeta').textContent=pdf.numPages+' pages · '+formatBytes(b.size);await renderSpread(page,false);await updateStored();requestAnimationFrame(()=>{let stage=$('#stage');lastStageSize=stage.clientWidth+'x'+stage.clientHeight})}catch(e){console.error(e);toast('Unable to open this PDF. '+(e.name==='PasswordException'?'Check the password.':''),5000);await goLibrary(true)}finally{opening=false;setReaderLoading(false);refreshControls()}}
 async function goLibrary(force=false){if((busy||opening||exporting||drag)&&!force){toast('Please wait for the current operation.');return}finishInlineNote();++renderVersion;drag=null;selection=null;if(current&&pdf)await updateStored();if(loadTask)await loadTask.destroy().catch(()=>{});pdf=null;loadTask=null;current=null;$('#book').replaceChildren();$('#readerView').hidden=true;$('#libraryView').hidden=false;setReaderLoading(false);renderLibrary()}
 $('#backBtn').onclick=()=>goLibrary();$('#libraryBtn').onclick=()=>{if(current)goLibrary()};$('#homeLink').onclick=e=>{e.preventDefault();if(current)goLibrary()};
 // Physical book sheets have a stable ratio, even when the source PDF mixes
@@ -116,10 +116,11 @@ async function getPageSpecs(n){
     return {number,p,ratio:v.width/v.height,height:v.height,width:v.width};
   }));
 }
+// The book sheet is the PDF display area, not a white frame around it.
+ // Map the complete PDF viewport to the full sheet in both axes.
 function fitPdfContent(sourceWidth,sourceHeight,sheetWidth,sheetHeight){
-  const scale=Math.min(sheetWidth/sourceWidth,sheetHeight/sourceHeight);
-  const width=sourceWidth*scale,height=sourceHeight*scale;
-  return {left:(sheetWidth-width)/2,top:(sheetHeight-height)/2,width,height,scale};
+  return {left:0,top:0,width:sheetWidth,height:sheetHeight,
+    scaleX:sheetWidth/sourceWidth,scaleY:sheetHeight/sourceHeight};
 }
 function pageContent(slot){return slot?.querySelector?.('.page-content')||slot}
 async function makePage(spec,height,index,count){
@@ -132,33 +133,32 @@ async function makePage(spec,height,index,count){
   slot.dataset.page=spec.number;slot.setAttribute('aria-label','PDF page '+spec.number);
   const fit=fitPdfContent(spec.width??spec.height*spec.ratio,spec.height,w,h);
   const content=el('div','page-content');
-  Object.assign(content.style,{left:fit.left+'px',top:fit.top+'px',width:fit.width+'px',height:fit.height+'px'});
+  Object.assign(content.style,{left:'0px',top:'0px',width:fit.width+'px',height:fit.height+'px'});
   const base=el('canvas','pdf-canvas'),overlay=el('canvas','ink-canvas');
-  const view=spec.p.getViewport({scale:fit.scale*dpr});
-  base.width=Math.ceil(view.width);base.height=Math.ceil(view.height);
+  // Render directly into the exact physical sheet resolution. Independent
+  // horizontal and vertical transforms prevent letterboxing or cropping.
+  const view=spec.p.getViewport({scale:1});
+  base.width=Math.max(1,Math.round(w*dpr));base.height=Math.max(1,Math.round(h*dpr));
   overlay.width=base.width;overlay.height=base.height;
   content.append(base,overlay);slot.append(content);
-  // Ink, selection handles and inline notes live in PDF-content coordinates,
-  // not the new surrounding display-only margin, so saved marks stay aligned.
+  // Normalized original-PDF coordinates align with the entire display sheet.
   installSelectionFrame(content,overlay,spec.number);
-  await spec.p.render({canvas:base,canvasContext:base.getContext('2d',{alpha:false}),viewport:view}).promise;
+  await spec.p.render({canvas:base,canvasContext:base.getContext('2d',{alpha:false}),viewport:view,
+    transform:[base.width/view.width,0,0,base.height/view.height,0,0]}).promise;
   drawOverlay(overlay,current.annotations[spec.number]||[]);installDrawing(overlay,spec.number);
   return slot;
 }
 function mergeCanvas(slot){
-  // Build a whole-sheet texture, including the neutral margins. Detached
-  // destination slots have no clientWidth yet, so use their explicit sizes.
+  // Flip textures use exactly the same edge-to-edge PDF and ink as the live
+  // leaf. Only genuinely blank virtual cover pages receive blank paper.
   const out=el('canvas'),w=parseFloat(slot?.style.width)||slot?.clientWidth||10,h=parseFloat(slot?.style.height)||slot?.clientHeight||10;
   const dpr=Number(slot?.dataset.sheetDpr)||1;
   out.width=Math.max(1,Math.round(w*dpr));out.height=Math.max(1,Math.round(h*dpr));
   const ctx=out.getContext('2d'),pdfCan=slot?.querySelector('.pdf-canvas');
-  ctx.fillStyle=pdfCan?'#ffffff':'#fffefa';ctx.fillRect(0,0,out.width,out.height);
   if(pdfCan){
-    const content=pageContent(slot),sx=out.width/w,sy=out.height/h;
-    const x=(parseFloat(content.style.left)||0)*sx,y=(parseFloat(content.style.top)||0)*sy;
-    const cw=(parseFloat(content.style.width)||w)*sx,ch=(parseFloat(content.style.height)||h)*sy;
-    ctx.drawImage(pdfCan,x,y,cw,ch);ctx.drawImage(slot.querySelector('.ink-canvas'),x,y,cw,ch);
-  }
+    ctx.drawImage(pdfCan,0,0,out.width,out.height);
+    ctx.drawImage(slot.querySelector('.ink-canvas'),0,0,out.width,out.height);
+  }else{ctx.fillStyle='#fffefa';ctx.fillRect(0,0,out.width,out.height)}
   return out;
 }
 

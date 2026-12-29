@@ -151,7 +151,6 @@ dialog{max-width:min(430px,calc(100vw - 28px));width:100%;border:none;border-rad
 .book.hard-cover:not(.cover-turning){box-shadow:0 2px 0 #898373,0 5px 0 #4e4a3e,0 8px 0 #7d786a,0 11px 0 #314e42,0 16px 20px #223e3b33}
 .book.hard-cover:not(.cover-turning)>.page{box-shadow:inset 0 0 0 1px #69645765}
 
-/* Every physical leaf uses the same dimensions. The original PDF page fits
-   inside proportionally; its drawing and text editors share that exact box. */
-.page-content{position:absolute;overflow:hidden;background:#fff}
+/* Each PDF fills its entire physical leaf, including its original background. */
+.page-content{position:absolute;inset:0;overflow:hidden;background:transparent}
 .page-content>.pdf-canvas,.page-content>.ink-canvas{width:100%;height:100%}

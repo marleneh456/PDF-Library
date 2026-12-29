@@ -29,12 +29,13 @@ FEATURES
   match a half-spread in books with interior pages. The layout choice is
   remembered for each book.
   New books default to Double on laptop and Single on smaller screens.
-- Consistent book sheet dimensions even when PDF source pages differ in size.
-  The reader samples ordinary interior page proportions, then uses a single
-  stable page size across that book. Unusually narrow or wide pages are
-  centered with white display margins rather than stretched or cropped.
-  Margins are display-only; annotations and PDF export retain their original
-  PDF page coordinates and dimensions.
+- Edge-to-edge PDF book rendering. Every source PDF page fills one uniform
+  book sheet completely, with no added white margins, cropping, continuation
+  sheets, or internal page scrolling. The reader uses ordinary interior page
+  proportions for that book; if a source page differs in aspect ratio, the
+  display scales its width and height independently to fit the full sheet.
+  The original PDF bytes, page count, dimensions, and source-coordinate
+  annotations remain unchanged. Page turns use the same full-page rendering.
 - Zoom controls; scroll while zoomed. Choose Read to swipe or pan.
 - Pen, straight line (underline), highlighter, circle/ellipse, square/rectangle
   and eraser. Custom colors and stroke size; undo/redo.
